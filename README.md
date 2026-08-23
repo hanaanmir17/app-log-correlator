@@ -1,5 +1,7 @@
 # App Log Correlator
 
+[![Portfolio Projects](https://img.shields.io/badge/Portfolio-Projects-2088FF?style=flat-square&logo=github&logoColor=white)](https://github.com/users/hanaanmir17/projects/2)
+
 A web tool for analyzing application-level error logs: it parses mixed-format
 log files, groups repeating errors into clusters by normalizing away their
 dynamic details, visualizes when clusters spike over time, and attaches
