@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 # Plain-text format:
@@ -83,12 +83,28 @@ def _normalize_level(level: str) -> str:
 
 
 def parse_timestamp(value: object) -> Optional[datetime]:
-    """Best-effort timestamp parsing. Returns None if unparseable."""
+    """Best-effort timestamp parsing. Returns None if unparseable.
+
+    Results are always in UTC, because Python cannot compare timestamps with
+    and without a timezone. A timestamp without one is assumed to be UTC.
+    """
+    parsed = _parse_any_timestamp(value)
+    if parsed is None:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    try:
+        return parsed.astimezone(timezone.utc)
+    except OverflowError:
+        return None
+
+
+def _parse_any_timestamp(value: object) -> Optional[datetime]:
     if value is None:
         return None
     if isinstance(value, (int, float)):
         try:
-            return datetime.fromtimestamp(float(value))
+            return datetime.fromtimestamp(float(value), tz=timezone.utc)
         except (ValueError, OSError, OverflowError):
             return None
     if not isinstance(value, str):
