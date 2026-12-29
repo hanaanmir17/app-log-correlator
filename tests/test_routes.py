@@ -102,3 +102,18 @@ def test_timestamps_with_and_without_a_timezone_can_be_mixed(client):
     assert cluster["count"] == 4
     assert cluster["first_seen"] == "2024-01-15T10:00:00+00:00"
     assert cluster["last_seen"] == "2024-01-15T10:00:15+00:00"
+
+
+@pytest.mark.parametrize(
+    "message, limited",
+    [("Upstream returned 429", True), ("HTTP status: 429", True), ("Order 429 failed", False)],
+)
+def test_status_429_gets_the_rate_limit_hint(client, message, limited):
+    line = f"2024-01-15T10:00:05 ERROR [api] {message}"
+    res = client.post(
+        "/upload",
+        data={"logfile": (io.BytesIO(line.encode()), "app.log")},
+        content_type="multipart/form-data",
+    )
+    hint = res.get_json()["clusters"][0]["root_cause_hint"]
+    assert ("rate limit" in hint) is limited

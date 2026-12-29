@@ -69,7 +69,8 @@ RULES: list[RootCauseRule] = [
     RootCauseRule(
         "rate_limit",
         re.compile(
-            r"rate limit|too many requests|\b429\b|throttl(?:e|ed|ing)",
+            r"rate limit|too many requests|throttl(?:e|ed|ing)"
+            r"|\b(?:http|status|code|response|returned|got)\b\D{0,10}\b429\b",
             re.IGNORECASE,
         ),
         "Likely hitting an API or service rate limit. Consider backoff/"
