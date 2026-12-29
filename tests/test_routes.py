@@ -83,3 +83,37 @@ class TestUploadRoute:
         assert payload["clusters"][0]["count"] == 10
         assert len(payload["timeseries"]["labels"]) > 0
         assert payload["timeseries"]["series"][0]["label"].startswith("payment-gateway-client")
+
+
+def test_timestamps_with_and_without_a_timezone_can_be_mixed(client):
+    lines = [
+        '{"timestamp": "2024-01-15T10:00:00Z", "level": "ERROR", "service": "api", "message": "boom"}',
+        "2024-01-15T10:00:05 ERROR [api] boom",
+        '{"timestamp": 1705312810, "level": "ERROR", "service": "api", "message": "boom"}',
+        "2024-01-15T15:30:15+05:30 ERROR [api] boom",
+    ]
+    res = client.post(
+        "/upload",
+        data={"logfile": (io.BytesIO("\n".join(lines).encode()), "mixed.log")},
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 200
+    cluster = res.get_json()["clusters"][0]
+    assert cluster["count"] == 4
+    assert cluster["first_seen"] == "2024-01-15T10:00:00+00:00"
+    assert cluster["last_seen"] == "2024-01-15T10:00:15+00:00"
+
+
+@pytest.mark.parametrize(
+    "message, limited",
+    [("Upstream returned 429", True), ("HTTP status: 429", True), ("Order 429 failed", False)],
+)
+def test_status_429_gets_the_rate_limit_hint(client, message, limited):
+    line = f"2024-01-15T10:00:05 ERROR [api] {message}"
+    res = client.post(
+        "/upload",
+        data={"logfile": (io.BytesIO(line.encode()), "app.log")},
+        content_type="multipart/form-data",
+    )
+    hint = res.get_json()["clusters"][0]["root_cause_hint"]
+    assert ("rate limit" in hint) is limited

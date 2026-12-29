@@ -90,7 +90,9 @@ def build_dashboard(text: str) -> dict:
     cluster_payload = []
     for c in clusters[:TOP_CLUSTERS_LIMIT]:
         d = c.to_dict()
-        d["root_cause_hint"] = hint_for_message(c.signature)
+        # Signatures have their numbers removed, so a status code such as 429
+        # can only be found in the original message.
+        d["root_cause_hint"] = hint_for_message(c.signature) or hint_for_message(c.example_message)
         cluster_payload.append(d)
 
     timeseries = _bucket_timeseries(clusters, top_n=TIMESERIES_TOP_N)
